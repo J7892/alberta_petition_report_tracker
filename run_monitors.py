@@ -18,9 +18,7 @@ LOG_MD_FILE = "CHECK_LOG.md"
 MAX_LOG_HISTORY = 100
 
 CRON_LABELS_TORONTO = {
-    "0 13 * * *": "Daily 8:00 AM EST (9:00 AM EDT)",
-    "0 14 * * 1-5": "Mon–Fri 9:00 AM EST (10:00 AM EDT)",
-    "0 21 * * 1-5": "Mon–Fri 4:00 PM EST (5:00 PM EDT)",
+    "0 13,17,21 * * *": "Daily 8:00 AM, 12:00 PM, 4:00 PM EST (9 AM, 1 PM, 5 PM EDT)",
 }
 
 STATUS_BADGES = {

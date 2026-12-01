@@ -389,13 +389,14 @@ class TestOntarioHandler(unittest.TestCase):
 class TestDispatcherAndCheckLog(unittest.TestCase):
     def test_schedule_selection_matches_configured_monitors(self):
         monitors = run_monitors.load_monitors("monitors.json")
-        morning_ids = [m["id"] for m in run_monitors.select_monitors(monitors, schedule="0 14 * * 1-5")]
-        afternoon_ids = [m["id"] for m in run_monitors.select_monitors(monitors, schedule="0 21 * * 1-5")]
-        centurion_ids = [m["id"] for m in run_monitors.select_monitors(monitors, schedule="0 13 * * *")]
-
-        self.assertEqual(morning_ids, ["alberta_petition", "ontario_cbl"])
-        self.assertEqual(afternoon_ids, ["alberta_petition", "bc_foi"])
-        self.assertEqual(centurion_ids, ["centurion"])
+        scheduled_ids = [
+            m["id"]
+            for m in run_monitors.select_monitors(monitors, schedule="0 13,17,21 * * *")
+        ]
+        self.assertEqual(
+            scheduled_ids,
+            ["alberta_petition", "bc_foi", "centurion", "ontario_cbl"],
+        )
 
     def test_unknown_monitor_id_raises_value_error(self):
         monitors = run_monitors.load_monitors("monitors.json")

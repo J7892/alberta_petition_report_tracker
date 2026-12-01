@@ -23,7 +23,7 @@ This repository monitors websites for changes on a schedule using GitHub Actions
 1. Add a new object to `"monitors"` in `monitors.json`:
    - For `"type": "text"`, provide `"url"` (or `"urls": {"key": "https://..."}`), optional `"selector"` (CSS selector, e.g. `"main"`), and `"state_file": "status_<id>.json"`.
    - For `"type": "table_cell"`, provide `"url"`, `"row_match"`, `"cell_index"`, and `"state_file": "status_<id>.txt"`.
-2. Reuse an existing cron in `"schedules"` (`"0 13 * * *"`, `"0 14 * * 1-5"`, or `"0 21 * * 1-5"`), or add a new `- cron:` line to `.github/workflows/monitor.yml` (and optionally add its label to `CRON_LABELS_TORONTO` in `run_monitors.py`).
+2. Reuse the existing cron in `"schedules"` (`"0 13,17,21 * * *"`), or add a new `- cron:` line to `.github/workflows/monitor.yml` (and optionally add its label to `CRON_LABELS_TORONTO` in `run_monitors.py`).
 3. Refresh `CHECK_LOG.md` with `python3 -S run_monitors.py --render-log`.
 
 ### Complex page (custom API, embedded JSON, or multi-page crawl)
@@ -47,7 +47,7 @@ Run these after any edit:
 
 ```bash
 python3 -m unittest discover -s tests -v
-python3 -S run_monitors.py --select-matrix --schedule "0 14 * * 1-5"
+python3 -S run_monitors.py --select-matrix --schedule "0 13,17,21 * * *"
 python3 -S run_monitors.py --render-log
 ```
 

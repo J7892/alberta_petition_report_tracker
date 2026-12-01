@@ -11,8 +11,7 @@
       "default_status": "Due: July 3, 2026",
       "state_file": "status.txt",
       "schedules": [
-        "0 14 * * 1-5",
-        "0 21 * * 1-5"
+        "0 13,17,21 * * *"
       ],
       "email_subject_prefix": "Alberta Petition Tracker Alert",
       "email_link_label": "Elections Alberta Financial Disclosure"
@@ -28,7 +27,7 @@
       "max_stored_uids": 1000,
       "state_file": "status_bc_foi.json",
       "schedules": [
-        "0 21 * * 1-5"
+        "0 13,17,21 * * *"
       ],
       "email_subject_prefix": "B.C. FOI Digest Alert",
       "email_link_label": "B.C. Open Information Catalogue"
@@ -49,7 +48,7 @@
       ],
       "state_file": "status_centurion.json",
       "schedules": [
-        "0 13 * * *"
+        "0 13,17,21 * * *"
       ],
       "email_subject_prefix": "Centurion Project Alert"
     },
@@ -63,7 +62,7 @@
       "max_search_pages": 20,
       "state_file": "status_ontario.json",
       "schedules": [
-        "0 14 * * 1-5"
+        "0 13,17,21 * * *"
       ],
       "email_subject_prefix": "Ontario Consumer Beware List Alert",
       "email_link_label": "Ontario Consumer Beware List (Ticket Sales)"

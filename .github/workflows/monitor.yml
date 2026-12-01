@@ -2,12 +2,8 @@ name: Page Checkers
 
 on:
   schedule:
-    # Runs daily at 8:00 AM EST (13:00 UTC)
-    - cron: '0 13 * * *'
-    # Runs weekdays (Mon-Fri) at 9:00 AM EST (14:00 UTC)
-    - cron: '0 14 * * 1-5'
-    # Runs weekdays (Mon-Fri) at 4:00 PM EST (21:00 UTC)
-    - cron: '0 21 * * 1-5'
+    # Runs daily at 8:00 AM, 12:00 PM, and 4:00 PM EST (13:00, 17:00, 21:00 UTC)
+    - cron: '0 13,17,21 * * *'
   workflow_dispatch:
     inputs:
       monitor_id:
