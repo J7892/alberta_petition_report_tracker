@@ -1,0 +1,72 @@
+{
+  "monitors": [
+    {
+      "id": "alberta_petition",
+      "name": "Alberta Petition Financial Statement",
+      "type": "table_cell",
+      "enabled": true,
+      "url": "https://efpublic.elections.ab.ca/efCIPs.cfm?MID=CIP",
+      "row_match": "2026 A Referendum Relating to Alberta Independence",
+      "cell_index": 4,
+      "default_status": "Due: July 3, 2026",
+      "state_file": "status.txt",
+      "schedules": [
+        "0 14 * * 1-5",
+        "0 21 * * 1-5"
+      ],
+      "email_subject_prefix": "Alberta Petition Tracker Alert",
+      "email_link_label": "Elections Alberta Financial Disclosure"
+    },
+    {
+      "id": "bc_foi",
+      "name": "B.C. FOI Completed Requests",
+      "type": "bc_foi",
+      "enabled": true,
+      "url": "https://www2.gov.bc.ca/gov/search?q=foi+request%2Binmeta%3Ahigh_level_subject%3DFOI+Request&id=9199E7BC9682482EB9EA0B6D6B8D386C&tab=1",
+      "url_template": "https://www2-gov-bc-ca.translate.goog/gov/search?q=foi+request%2Binmeta%3Ahigh_level_subject%3DFOI+Request&id=9199E7BC9682482EB9EA0B6D6B8D386C&tab=1&page={page}&_x_tr_sl=auto&_x_tr_tl=en&_x_tr_hl=en",
+      "max_pages": 10,
+      "max_stored_uids": 1000,
+      "state_file": "status_bc_foi.json",
+      "schedules": [
+        "0 21 * * 1-5"
+      ],
+      "email_subject_prefix": "B.C. FOI Digest Alert",
+      "email_link_label": "B.C. Open Information Catalogue"
+    },
+    {
+      "id": "centurion",
+      "name": "The Centurion Project",
+      "type": "text",
+      "enabled": true,
+      "urls": {
+        "home": "https://www.thecenturionproject.ca/",
+        "events": "https://www.thecenturionproject.ca/event-list"
+      },
+      "strip_tags": [
+        "script",
+        "style",
+        "noscript"
+      ],
+      "state_file": "status_centurion.json",
+      "schedules": [
+        "0 13 * * *"
+      ],
+      "email_subject_prefix": "Centurion Project Alert"
+    },
+    {
+      "id": "ontario_cbl",
+      "name": "Ontario Consumer Beware List (Ticket Sales)",
+      "type": "ontario_cbl",
+      "enabled": true,
+      "url": "https://www.consumerbewarelist.mgs.gov.on.ca/en/CBL/searchresult?product=Ticket%20Sales&isSearchAll=False",
+      "base_url": "https://www.consumerbewarelist.mgs.gov.on.ca",
+      "max_search_pages": 20,
+      "state_file": "status_ontario.json",
+      "schedules": [
+        "0 14 * * 1-5"
+      ],
+      "email_subject_prefix": "Ontario Consumer Beware List Alert",
+      "email_link_label": "Ontario Consumer Beware List (Ticket Sales)"
+    }
+  ]
+}

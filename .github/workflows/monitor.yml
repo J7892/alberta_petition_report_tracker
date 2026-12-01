@@ -1,11 +1,20 @@
-name: Hourly Petition Monitor
+name: Page Checkers
 
 on:
   schedule:
-    # Runs hourly from 7 AM to 7 PM MT (13:00 to 02:00 UTC) every day of the week
-    - cron: '0 13-23,0-2 * * *'
+    # Runs daily at 8:00 AM EST (13:00 UTC)
+    - cron: '0 13 * * *'
+    # Runs weekdays (Mon-Fri) at 9:00 AM EST (14:00 UTC)
+    - cron: '0 14 * * 1-5'
+    # Runs weekdays (Mon-Fri) at 4:00 PM EST (21:00 UTC)
+    - cron: '0 21 * * 1-5'
   workflow_dispatch:
     inputs:
+      monitor_id:
+        description: 'Monitor ID from monitors.json to run (or "all")'
+        required: false
+        type: string
+        default: 'all'
       send_test_email:
         description: 'Force sending a test email (or trigger test failure) to verify configuration'
         required: false
@@ -15,11 +24,43 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
-  check-and-alert:
+  prepare:
     runs-on: ubuntu-latest
+    outputs:
+      has_monitors: ${{ steps.select.outputs.has_monitors }}
+      matrix: ${{ steps.select.outputs.matrix }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Select monitors for run
+        id: select
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          MONITOR_ID: ${{ github.event.inputs.monitor_id || '' }}
+        run: python run_monitors.py --select-matrix --schedule "$SCHEDULE" --monitor-id "$MONITOR_ID"
+
+  check:
+    needs: prepare
+    if: needs.prepare.outputs.has_monitors == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
     env:
-      SMTP_CONFIGURED: ${{ secrets.MAIL_SERVER != '' && secrets.MAIL_USERNAME != '' && secrets.MAIL_PASSWORD != '' && secrets.MAIL_TO != '' }}
+      SMTP_CONFIGURED: ${{ secrets.MAIL_SERVER != '' && secrets.MAIL_PORT != '' && secrets.MAIL_USERNAME != '' && secrets.MAIL_PASSWORD != '' && secrets.MAIL_TO != '' }}
+      RESULT_FILE: ${{ runner.temp }}/check-result-${{ matrix.id }}.json
 
     steps:
       - name: Checkout repository
@@ -36,47 +77,129 @@ jobs:
           python -m pip install --upgrade pip
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
-      - name: Check Status
-        id: check
-        run: python check_status.py
+      - name: Run monitor
+        id: run
+        env:
+          MONITOR_ID: ${{ matrix.id }}
+          SEND_TEST_EMAIL: ${{ github.event.inputs.send_test_email || 'false' }}
+        run: |
+          ARGS=(--id "$MONITOR_ID" --result-file "$RESULT_FILE")
+          if [ "$SEND_TEST_EMAIL" = "true" ]; then
+            ARGS+=(--send-test-email)
+          fi
+          python run_monitors.py "${ARGS[@]}"
 
       - name: Send Email Notification
-        if: (steps.check.outputs.changed == 'true' || github.event.inputs.send_test_email == 'true') && env.SMTP_CONFIGURED == 'true'
+        if: (steps.run.outputs.changed == 'true' || github.event.inputs.send_test_email == 'true') && env.SMTP_CONFIGURED == 'true'
         uses: dawidd6/action-send-mail@v3
         with:
           server_address: ${{ secrets.MAIL_SERVER }}
           server_port: ${{ secrets.MAIL_PORT }}
           username: ${{ secrets.MAIL_USERNAME }}
           password: ${{ secrets.MAIL_PASSWORD }}
-          subject: "Alberta Petition Tracker Alert: ${{ (github.event.inputs.send_test_email == 'true' && 'Test Email') || 'Financial Statement Updated' }}"
+          subject: ${{ steps.run.outputs.email_subject }}
           to: ${{ secrets.MAIL_TO }}
-          from: "Alberta Petition Tracker <${{ secrets.MAIL_USERNAME }}>"
-          html_body: |
-            <h3>Alberta Petition Status ${{ (github.event.inputs.send_test_email == 'true' && 'Test') || 'Updated!' }}</h3>
-            <p>${{ (github.event.inputs.send_test_email == 'true' && 'This is a test email to verify your SMTP configuration.') || 'This is a notification that the financial statement status for <strong>2026 A Referendum Relating to Alberta Independence</strong> has changed.' }}</p>
-            <p><strong>Old Status:</strong> ${{ steps.check.outputs.old_status || 'Due: July 3, 2026' }}</p>
-            <p><strong>New Status:</strong> ${{ steps.check.outputs.new_status || 'Due: July 3, 2026 (Test)' }}</p>
-            <p>Check the live page here: <a href="https://efpublic.elections.ab.ca/efCIPs.cfm?MID=CIP">Elections Alberta Financial Disclosure</a></p>
+          from: "${{ matrix.name }} <${{ secrets.MAIL_USERNAME }}>"
+          html_body: ${{ steps.run.outputs.email_html }}
           secure: ${{ secrets.MAIL_PORT == '465' }}
 
-      - name: Commit and push status.txt
-        if: steps.check.outputs.changed == 'true'
+      - name: Commit and push state file
+        if: steps.run.outputs.state_changed == 'true'
+        env:
+          STATE_FILE: ${{ matrix.state_file }}
+          MONITOR_NAME: ${{ matrix.name }}
+          SUMMARY: ${{ steps.run.outputs.summary }}
         run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add status.txt
-          git commit -m "Update last seen status: ${{ steps.check.outputs.new_status }}"
-          git push
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "$STATE_FILE"
+          if ! git diff --cached --quiet; then
+            git commit -m "Update ${MONITOR_NAME} state: ${SUMMARY}"
+            for attempt in 1 2 3 4 5; do
+              if git pull --rebase && git push; then
+                break
+              fi
+              if [ "$attempt" -eq 5 ]; then
+                echo "Failed to push ${STATE_FILE} after 5 attempts" >&2
+                exit 1
+              fi
+              sleep $((attempt * 2))
+            done
+          fi
+
+      - name: Record email or push failure in result file
+        if: failure() && steps.run.outcome == 'success'
+        env:
+          MONITOR_ID: ${{ matrix.id }}
+        run: python run_monitors.py --mark-step-failure "$RESULT_FILE" --id "$MONITOR_ID"
+
+      - name: Upload check result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: result-${{ matrix.id }}
+          path: ${{ env.RESULT_FILE }}
+          if-no-files-found: ignore
+          retention-days: 1
 
       - name: Fail intentionally for fallback notification
-        if: (steps.check.outputs.changed == 'true' || github.event.inputs.send_test_email == 'true') && env.SMTP_CONFIGURED != 'true'
+        if: (steps.run.outputs.changed == 'true' || github.event.inputs.send_test_email == 'true') && env.SMTP_CONFIGURED != 'true'
+        env:
+          MONITOR_NAME: ${{ matrix.name }}
+          SUMMARY: ${{ steps.run.outputs.summary || 'Manual Test Run' }}
         run: |
           echo "================================================================================================"
-          echo "TEST/ALERT: A change or test run was triggered!"
-          echo "Old Status: ${{ steps.check.outputs.old_status || 'Due: July 3, 2026' }}"
-          echo "New Status: ${{ steps.check.outputs.new_status || 'Due: July 3, 2026 (Test)' }}"
+          echo "TEST/ALERT (${MONITOR_NAME}): A change or test run was triggered!"
+          echo "Summary: ${SUMMARY}"
           echo "------------------------------------------------------------------------------------------------"
-          echo "Since no SMTP secrets (MAIL_SERVER, MAIL_USERNAME, etc.) are configured, we are failing"
+          echo "Since no SMTP secrets (MAIL_SERVER, MAIL_PORT, MAIL_USERNAME, etc.) are configured, we are failing"
           echo "this workflow run intentionally. You should receive a standard GitHub run failure email."
           echo "================================================================================================"
           exit 1
+
+  update-log:
+    needs: [prepare, check]
+    if: always() && needs.prepare.outputs.has_monitors == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Download check results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: result-*
+          path: ${{ runner.temp }}/results
+          merge-multiple: true
+        continue-on-error: true
+
+      - name: Update CHECK_LOG.md
+        env:
+          EXPECTED_MATRIX: ${{ needs.prepare.outputs.matrix }}
+          RESULTS_DIR: ${{ runner.temp }}/results
+        run: python run_monitors.py --update-log "$RESULTS_DIR" --expected-matrix "$EXPECTED_MATRIX"
+
+      - name: Commit and push check log
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add check_log.json CHECK_LOG.md
+          if ! git diff --cached --quiet; then
+            git commit -m "Update check log"
+            for attempt in 1 2 3 4 5; do
+              if git pull --rebase && git push; then
+                break
+              fi
+              if [ "$attempt" -eq 5 ]; then
+                echo "Failed to push check log after 5 attempts" >&2
+                exit 1
+              fi
+              sleep $((attempt * 2))
+            done
+          fi
