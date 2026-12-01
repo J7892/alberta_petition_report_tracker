@@ -4,7 +4,7 @@
       "id": "alberta_petition",
       "name": "Alberta Petition Financial Statement",
       "status": "OK",
-      "timestamp": "2026-11-30 11:06 PM EST",
+      "timestamp": "2026-11-30 11:08 PM EST",
       "note": "No changes (Due: September 3, 2026)",
       "exit_code": 0
     },
@@ -12,7 +12,7 @@
       "id": "bc_foi",
       "name": "B.C. FOI Completed Requests",
       "status": "OK",
-      "timestamp": "2026-11-30 11:06 PM EST",
+      "timestamp": "2026-11-30 11:08 PM EST",
       "note": "No changes (20 checked, 126 tracked)",
       "exit_code": 0
     },
@@ -20,7 +20,7 @@
       "id": "centurion",
       "name": "The Centurion Project",
       "status": "OK",
-      "timestamp": "2026-11-30 11:06 PM EST",
+      "timestamp": "2026-11-30 11:08 PM EST",
       "note": "No changes (2 page(s))",
       "exit_code": 0
     },
@@ -28,12 +28,44 @@
       "id": "ontario_cbl",
       "name": "Ontario Consumer Beware List (Ticket Sales)",
       "status": "OK",
-      "timestamp": "2026-11-30 11:06 PM EST",
+      "timestamp": "2026-11-30 11:08 PM EST",
       "note": "No changes (4 companies tracked)",
       "exit_code": 0
     }
   },
   "history": [
+    {
+      "id": "alberta_petition",
+      "name": "Alberta Petition Financial Statement",
+      "status": "OK",
+      "timestamp": "2026-11-30 11:08 PM EST",
+      "note": "No changes (Due: September 3, 2026)",
+      "exit_code": 0
+    },
+    {
+      "id": "bc_foi",
+      "name": "B.C. FOI Completed Requests",
+      "status": "OK",
+      "timestamp": "2026-11-30 11:08 PM EST",
+      "note": "No changes (20 checked, 126 tracked)",
+      "exit_code": 0
+    },
+    {
+      "id": "centurion",
+      "name": "The Centurion Project",
+      "status": "OK",
+      "timestamp": "2026-11-30 11:08 PM EST",
+      "note": "No changes (2 page(s))",
+      "exit_code": 0
+    },
+    {
+      "id": "ontario_cbl",
+      "name": "Ontario Consumer Beware List (Ticket Sales)",
+      "status": "OK",
+      "timestamp": "2026-11-30 11:08 PM EST",
+      "note": "No changes (4 companies tracked)",
+      "exit_code": 0
+    },
     {
       "id": "alberta_petition",
       "name": "Alberta Petition Financial Statement",
@@ -131,5 +163,5 @@
       "exit_code": 0
     }
   ],
-  "updated_at": "2026-11-30 11:06 PM EST"
+  "updated_at": "2026-11-30 11:09 PM EST"
 }
