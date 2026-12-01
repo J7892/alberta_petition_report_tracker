@@ -1,25 +1,44 @@
 import html
 import os
+import re
 from bs4 import BeautifulSoup
 from monitor_utils import CheckOutcome, MonitorError, fetch_with_retries
 
 
+ROW_SPLIT_RE = re.compile(r"<tr\b[^>]*>", re.I)
+ROW_END_RE = re.compile(r"</tr\b|</table\b", re.I)
+CELL_SPLIT_RE = re.compile(r"<td\b[^>]*>", re.I)
+CELL_END_RE = re.compile(r"</td\b|</tr\b|</table\b", re.I)
+
+
+def _clean_html_fragment(fragment):
+    text = BeautifulSoup(fragment, "html.parser").get_text(" ", strip=True)
+    return " ".join(text.split())
+
+
 def parse_table_cell(html_content, row_match, cell_index):
-    """Extract normalized text from cell_index of the innermost <tr> matching row_match."""
-    soup = BeautifulSoup(html_content, "html.parser")
+    """Extract normalized text from cell_index of a <tr> matching row_match.
 
-    for row in soup.find_all("tr"):
-        if row.find("tr"):
-            continue
-        cells = row.find_all("td")
-        if not cells:
+    Handles both well-formed HTML and unclosed ColdFusion <tr>/<td> tags
+    without bleeding into subsequent rows or trailing page HTML.
+    """
+    row_chunks = ROW_SPLIT_RE.split(html_content)[1:]
+
+    for raw_row in row_chunks:
+        row_end = ROW_END_RE.search(raw_row)
+        row_body = raw_row[: row_end.start()] if row_end else raw_row
+
+        raw_cells = CELL_SPLIT_RE.split(row_body)[1:]
+        if not raw_cells:
             continue
 
-        row_has_target = any(
-            row_match in " ".join(cell.get_text(" ", strip=True).split())
-            for cell in cells
-        )
-        if not row_has_target:
+        cells = []
+        for raw_cell in raw_cells:
+            cell_end = CELL_END_RE.search(raw_cell)
+            cell_body = raw_cell[: cell_end.start()] if cell_end else raw_cell
+            cells.append(_clean_html_fragment(cell_body))
+
+        if not any(row_match in cell for cell in cells):
             continue
 
         if len(cells) <= cell_index:
@@ -28,7 +47,7 @@ def parse_table_cell(html_content, row_match, cell_index):
                 exit_code=3,
             )
 
-        cell_text = " ".join(cells[cell_index].get_text(" ", strip=True).split())
+        cell_text = cells[cell_index]
         if not cell_text:
             raise MonitorError(
                 f"Found matching row, but target cell (index {cell_index}) is empty.",

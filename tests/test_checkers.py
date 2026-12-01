@@ -48,6 +48,28 @@ class TestTableCellHandler(unittest.TestCase):
         )
         self.assertEqual(status, "Due: September 3, 2026")
 
+    def test_unclosed_coldfusion_tr_and_td_tags(self):
+        html = """
+        <html><body><table>
+          <tr>
+            <td class="ListCellW1">2026
+            <td class="ListCellW1">2026 A Referendum Relating to Alberta Independence
+            <td class="ListCellW1">MITCH SYLVESTRE<br>CFO
+            <td class="ListCellW1">January 3, 2026
+            <td class="ListCellW1">
+              Due: September 3, 2026
+          <tr>
+            <td class="ListCellW2">2026
+            <td class="ListCellW2">Next Row
+        </table></body></html>
+        """
+        status = table_cell.parse_table_cell(
+            html,
+            row_match="2026 A Referendum Relating to Alberta Independence",
+            cell_index=4,
+        )
+        self.assertEqual(status, "Due: September 3, 2026")
+
     def test_missing_row_raises_monitor_error(self):
         html = "<table><tr><td>Other</td><td>B</td><td>C</td><td>D</td><td>E</td></tr></table>"
         with self.assertRaises(MonitorError) as ctx:
