@@ -56,7 +56,6 @@ jobs:
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
     env:
       SMTP_CONFIGURED: ${{ secrets.MAIL_SERVER != '' && secrets.MAIL_PORT != '' && secrets.MAIL_USERNAME != '' && secrets.MAIL_PASSWORD != '' && secrets.MAIL_TO != '' }}
-      RESULT_FILE: ${{ runner.temp }}/check-result-${{ matrix.id }}.json
 
     steps:
       - name: Checkout repository
@@ -78,6 +77,7 @@ jobs:
         env:
           MONITOR_ID: ${{ matrix.id }}
           SEND_TEST_EMAIL: ${{ github.event.inputs.send_test_email || 'false' }}
+          RESULT_FILE: ${{ runner.temp }}/check-result-${{ matrix.id }}.json
         run: |
           ARGS=(--id "$MONITOR_ID" --result-file "$RESULT_FILE")
           if [ "$SEND_TEST_EMAIL" = "true" ]; then
@@ -127,6 +127,7 @@ jobs:
         if: failure() && steps.run.outcome == 'success'
         env:
           MONITOR_ID: ${{ matrix.id }}
+          RESULT_FILE: ${{ runner.temp }}/check-result-${{ matrix.id }}.json
         run: python run_monitors.py --mark-step-failure "$RESULT_FILE" --id "$MONITOR_ID"
 
       - name: Upload check result
@@ -134,7 +135,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: result-${{ matrix.id }}
-          path: ${{ env.RESULT_FILE }}
+          path: ${{ runner.temp }}/check-result-${{ matrix.id }}.json
           if-no-files-found: ignore
           retention-days: 1
 
